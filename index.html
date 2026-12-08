@@ -98,6 +98,7 @@ function weekView(){
 }
 function tap(k){var n=Date.now();if(lastTap[k]&&n-lastTap[k]<350){lastTap[k]=0;openDay(k)}else lastTap[k]=n}
 function tg(k){var l=lg(k);l.done=!l.done;save();render()}
+function back(){open=null;render();window.scrollTo(0,0)}
 function openDay(k){open=k;render();window.scrollTo(0,0)}
 
 function lastTime(name,k){
@@ -107,7 +108,7 @@ function lastTime(name,k){
 }
 function dayView(){
  var d=parse(open),w=wd(d),pn=pl(w),l=lg(open);
- var h='<div class="nav"><button class="ib" onclick="open=null;render()">‹ Назад</button><button class="chk'+(l.done?' on':'')+'" onclick="tg(\''+open+'\')">'+(l.done?'✓':'')+'</button></div>';
+ var h='<div class="nav"><button class="ib" onclick="back()">‹ Назад</button><button class="chk'+(l.done?' on':'')+'" onclick="tg(\''+open+'\')">'+(l.done?'✓':'')+'</button></div>';
  h+='<h1>'+DN[w]+', '+d.getDate()+' '+MN[d.getMonth()].toLowerCase().replace(/ь$/,'я').replace(/т$/,'та')+'</h1>';
  h+='<input placeholder="Название дня (например, Спина и турник)" value="'+esc(pn.t)+'" onchange="pl('+w+').t=this.value;save()">';
  h+='<h2>Упражнения</h2>';
