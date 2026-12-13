@@ -44,9 +44,11 @@ input:focus,textarea:focus{outline:none;border-color:var(--b1)}
 .bar{height:8px;background:#dde3ec;border-radius:8px;overflow:hidden;margin:12px 0 4px}.bar i{display:block;height:100%;background:var(--or);border-radius:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--card);border:0;border-radius:20px;padding:9px 14px;font-size:14px;box-shadow:var(--sh);color:var(--tx);cursor:pointer}
+.chip.sel{background:var(--b2);color:#fff}
+.cal.s div{flex-direction:column;line-height:1.15;font-size:14px}.cal.s small{font-size:9px;opacity:.9}.cal .sl{outline:2px solid var(--b2)}
 .nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0}
 .tabs{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:528px;margin:0 auto;background:var(--card);border-radius:24px;display:flex;padding:6px;gap:4px;box-shadow:0 10px 30px rgba(40,60,100,.18);z-index:5}
-.tabs button{flex:1;background:none;border:0;color:var(--mut);font-size:14px;font-weight:600;padding:12px 0;border-radius:18px;cursor:pointer}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);font-size:13px;font-weight:600;padding:12px 0;border-radius:18px;cursor:pointer}
 .tabs button.on{background:var(--b2);color:#fff}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
 .cal div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:14px;font-size:15px;background:var(--card);box-shadow:var(--sh);cursor:pointer}
@@ -85,8 +87,9 @@ textarea{height:90px;font-size:12px;margin-top:10px}
 var DN=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],DS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-var S={days:{},sweet:{}},tab='week',wOff=0,mOff=0,cur=null,tEnd=0,tI=null,lastTap={},LIB=[];
-try{var rw=localStorage.getItem('trk2');if(rw){S=JSON.parse(rw);S.days=S.days||{};S.sweet=S.sweet||{}}}catch(e){}
+var S={days:{},ask:[],study:{},sw:{run:0,start:0,acc:0}},tab='week',selA=null,selD=null,sOff=0,wOff=0,mOff=0,cur=null,tEnd=0,tI=null,lastTap={},LIB=[];
+function norm(o){o.days=o.days||{};o.study=o.study||{};o.sw=o.sw||{run:0,start:0,acc:0};if(!o.ask){o.ask=[];if(o.sweet&&Object.keys(o.sweet).length)o.ask.push({id:'a'+Date.now(),n:'Без сладкого',d:o.sweet})}delete o.sweet;return o}
+try{var rw=localStorage.getItem('trk2');if(rw){S=norm(JSON.parse(rw));localStorage.setItem('trk2',JSON.stringify(S))}}catch(e){}
 function save(){try{localStorage.setItem('trk2',JSON.stringify(S))}catch(e){}}
 function p(n){return n<10?'0'+n:''+n}
 function key(d){return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -97,9 +100,9 @@ function today(){var d=new Date();d.setHours(0,0,0,0);return d}
 function parse(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
 function prog(k){var d=S.days[k],a=0,b=0;if(d)d.ex.forEach(function(e){e.s.forEach(function(s){b++;if(s.d)a++})});return[a,b]}
 function render(){
- var h=cur?dayView():tab==='week'?weekView():tab==='sweet'?sweetView():statView();
+ var h=cur?dayView():tab==='week'?weekView():tab==='ask'?askView():tab==='study'?studyView():statView();
  document.getElementById('app').innerHTML=h;
- var t=[['week','Расписание'],['sweet','Сладкое'],['stat','Статистика']];
+ var t=[['week','Расписание'],['ask','Аскезы'],['study','Учёба'],['stat','Статистика']];
  document.getElementById('tabs').innerHTML=t.map(function(x){return'<button class="'+(tab===x[0]&&!cur?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
  tick();
 }
@@ -119,14 +122,15 @@ function weekView(){
   pills+='<div class="pill'+(k===key(td)?' td':'')+'" onclick="openDay(\''+k+'\')">'+DS[i]+'<b>'+d.getDate()+'</b><i class="'+(dd&&dd.done?'d':has?'h':'')+'"></i></div>';
   rows+='<div class="day" onclick="tap(\''+k+'\')"><div class="tile '+cls+'">'+DS[i]+'<b>'+d.getDate()+'</b></div><div class="sp"><b>'+(dd&&dd.t?esc(dd.t):DN[i])+'</b><div class="mut">'+(has?dd.ex.length+' упр. · '+pr[0]+'/'+pr[1]+' подходов':'Не заполнено')+'</div></div><button class="chk'+(dd&&dd.done?' on':'')+'" onclick="event.stopPropagation();tgDay(\''+k+'\')">'+(dd&&dd.done?'✓':'')+'</button><button class="ib" onclick="event.stopPropagation();openDay(\''+k+'\')">›</button></div>';
  }
- var tp=prog(key(td)),sk=streak();
+ var tp=prog(key(td)),ts=topStreak();
  return'<div class="nav"><button class="ib" onclick="wOff--;render()">‹</button><span class="mut">'+mon.getDate()+' '+MG[mon.getMonth()]+' — '+sun.getDate()+' '+MG[sun.getMonth()]+'</span><button class="ib" onclick="wOff++;render()">›</button></div>'
  +'<div class="strip">'+pills+'</div>'
  +'<div class="tiles"><div class="bt or" onclick="openDay(\''+key(td)+'\')"><div class="mut">Сегодня</div>'+ring(tp[1]?tp[0]/tp[1]:0,tp[1]?Math.round(tp[0]/tp[1]*100)+'%':'—')+'<div class="sub">'+tp[0]+' из '+tp[1]+' подходов</div></div><div class="bt bl"><div class="mut">Неделя</div><div class="num">'+dn+'<small>/'+pn+'</small></div><div class="sub">тренировок выполнено</div></div></div>'
- +'<div class="wide" onclick="go(\'sweet\')"><div class="sp"><b>Без сладкого</b><div class="mut">текущая серия</div></div><div class="num2">'+sk+' дн.</div></div>'
+ +'<div class="wide" onclick="go(\'ask\')"><div class="sp"><b>Аскезы</b><div class="mut">'+(ts?esc(ts.n)+' · текущая серия':'добавь первую аскезу')+'</div></div><div class="num2">'+(ts?ts.c+' дн.':'+')+'</div></div>'
  +rows+'<p class="mut" style="text-align:center">Двойное нажатие на день в списке открывает его программу</p>';
 }
-function streak(){var x=today(),c=0;if(!S.sweet[key(x)])x.setDate(x.getDate()-1);while(S.sweet[key(x)]){c++;x.setDate(x.getDate()-1)}return c}
+function streakOf(dd){var x=today(),c=0;if(!dd[key(x)])x.setDate(x.getDate()-1);while(dd[key(x)]){c++;x.setDate(x.getDate()-1)}return c}
+function topStreak(){var t=null;S.ask.forEach(function(a){var c=streakOf(a.d);if(!t||c>t.c)t={n:a.n,c:c}});return t}
 function ring(pc,txt){var C=188.5;return'<svg width="80" height="80" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="8"/><circle cx="36" cy="36" r="30" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-pc)).toFixed(1)+'" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">'+txt+'</text></svg>'}
 function reps(k){var d=S.days[k],t=0;if(d)d.ex.forEach(function(e){e.s.forEach(function(s){if(s.d&&+s.r>0)t+=+s.r})});return t}
 function sm(q){var d='M'+q[0][0]+','+q[0][1];for(var i=0;i<q.length-1;i++){var p0=q[i-1]||q[i],p1=q[i],p2=q[i+1],p3=q[i+2]||p2;d+='C'+(p1[0]+(p2[0]-p0[0])/6)+','+(p1[1]+(p2[1]-p0[1])/6)+' '+(p2[0]-(p3[0]-p1[0])/6)+','+(p2[1]-(p3[1]-p1[1])/6)+' '+p2[0]+','+p2[1]}return d}
@@ -188,24 +192,57 @@ function tick(){
  u();tI=setInterval(u,250);
 }
 
-function sweetView(){
- var td=today(),m=new Date(td.getFullYear(),td.getMonth()+mOff,1),y=m.getFullYear(),mo=m.getMonth();
- var n=new Date(y,mo+1,0).getDate(),off=wd(m),c=0,el=0;
- var h='<h1>Без сладкого</h1><div class="nav" style="margin:10px 0"><button class="ib" onclick="mOff--;render()">‹</button><b>'+MN[mo]+' '+y+'</b><button class="ib" onclick="mOff++;render()">›</button></div><div class="cal">';
+function curA(){return S.ask.filter(function(x){return x.id===selA})[0]||S.ask[0]}
+function askView(){
+ var A=S.ask,a=curA(),h='<h1>Аскезы</h1>';if(a)selA=a.id;
+ h+='<div class="chips" style="margin:12px 0">';A.forEach(function(x){h+='<button class="chip'+(x===a?' sel':'')+'" onclick="selA=\''+x.id+'\';render()">'+esc(x.n)+'</button>'});h+='</div>';
+ if(!a)h+='<p class="mut" style="margin:0 4px">Добавь первую аскезу, например «Без сладкого» или «Без соцсетей». Для каждой аскезы свой календарь.</p>';
+ else{
+  var td=today(),m=new Date(td.getFullYear(),td.getMonth()+mOff,1),y=m.getFullYear(),mo=m.getMonth(),n=new Date(y,mo+1,0).getDate(),off=wd(m),c=0,el=0,dd=a.d;
+  h+='<div class="nav" style="margin:10px 0"><button class="ib" onclick="mOff--;render()">‹</button><b>'+MN[mo]+' '+y+'</b><button class="ib" onclick="mOff++;render()">›</button></div><div class="cal">';
+  DS.forEach(function(x){h+='<div class="h">'+x+'</div>'});
+  for(var i=0;i<off;i++)h+='<div class="e"></div>';
+  for(var d=1;d<=n;d++){var dt=new Date(y,mo,d),k=key(dt),on=dd[k];if(dt<=td)el++;if(on)c++;
+   h+='<div class="'+(on?'on ':'')+(k===key(td)?'t':'')+'" onclick="sw(\''+k+'\')">'+(on?'✓':d)+'</div>'}
+  h+='</div>';
+  var best=0,run=0,prev=null;Object.keys(dd).filter(function(k){return dd[k]}).sort().forEach(function(k){var q=parse(k);run=(prev&&Math.round((q-prev)/864e5)===1)?run+1:1;prev=q;if(run>best)best=run});
+  var pc=el>0?Math.round(c/el*100):0;
+  h+='<h2>Итоги</h2><div class="stats"><div class="st c3"><div class="big">'+streakOf(dd)+'</div><div class="mut">серия сейчас</div></div><div class="st c2"><div class="big">'+best+'</div><div class="mut">лучшая серия</div></div><div class="st"><div class="big">'+c+'</div><div class="mut">дней в месяце</div></div><div class="st"><div class="big">'+(mOff>0?'—':pc+'%')+'</div><div class="mut">удачных дней</div></div></div>';
+ }
+ h+='<h2>Новая аскеза</h2><div class="row"><input id="na" placeholder="Например, Без соцсетей" onkeydown="if(event.key===\'Enter\')addA()"><button class="btn" onclick="addA()">+</button></div>';
+ if(a)h+='<div style="margin-top:18px"><button class="btn r" onclick="delA()">Удалить аскезу «'+esc(a.n)+'»</button></div>';
+ return h;
+}
+function addA(){var v=document.getElementById('na').value.trim();if(!v)return;var id='a'+Date.now();S.ask.push({id:id,n:v,d:{}});selA=id;save();render()}
+function delA(){var a=curA();if(!a||!confirm('Удалить аскезу «'+a.n+'» вместе со всеми отметками?'))return;S.ask=S.ask.filter(function(x){return x!==a});selA=null;save();render()}
+function sw(k){var a=curA();if(!a)return;if(a.d[k])delete a.d[k];else a.d[k]=1;save();render()}
+
+function fmt(x){x=Math.floor(x);return Math.floor(x/3600)+':'+p(Math.floor(x/60)%60)+':'+p(x%60)}
+function swSec(){var w=S.sw;return Math.floor(w.acc+(w.run?(Date.now()-w.start)/1000:0))}
+function swGo(){var w=S.sw;if(w.run){w.acc+=(Date.now()-w.start)/1000;w.run=0}else{w.start=Date.now();w.run=1}save();render()}
+function swSave(){var x=swSec();if(x<1)return;var k=key(today());S.study[k]=(S.study[k]||0)+x;S.sw={run:0,start:0,acc:0};selD=k;save();render()}
+function swReset(){if(swSec()>=60&&!confirm('Сбросить секундомер без сохранения?'))return;S.sw={run:0,start:0,acc:0};save();render()}
+function mins(v){return v>0?Math.max(1,Math.round(v/60)):0}
+function dur(v){var m=mins(v),h=Math.floor(m/60);return h?h+' ч '+(m%60)+' мин':m+' мин'}
+function shortT(v){var m=mins(v);return m<60?m+'м':(Math.round(m/6)/10)+'ч'}
+function sSet(){var v=+document.getElementById('sm').value,k=selD||key(today());if(v>0)S.study[k]=Math.round(v*60);else delete S.study[k];save();render()}
+function sAdd(m){var k=selD||key(today());S.study[k]=(S.study[k]||0)+m*60;save();render()}
+function sSel(k){selD=k;render()}
+function studyView(){
+ var td=today(),sd=selD||key(td),w=S.sw,mon=new Date(td);mon.setDate(td.getDate()-wd(td));
+ var wk=0,mo=0;Object.keys(S.study).forEach(function(k){var d=parse(k),v=S.study[k];if(d>=mon&&d<=td)wk+=v;if(d.getMonth()===td.getMonth()&&d.getFullYear()===td.getFullYear())mo+=v});
+ var h='<h1>Учёба</h1><div class="bt bl" style="min-height:0;gap:14px;margin:12px 0 12px;cursor:default"><div class="mut">Секундомер</div><div class="num" id="sw" style="font-size:48px;font-variant-numeric:tabular-nums">'+fmt(swSec())+'</div><div class="row" style="flex-wrap:wrap"><button class="btn" style="background:#fff;color:var(--b2)" onclick="swGo()">'+(w.run?'Пауза':(w.acc>0?'Продолжить':'Старт'))+'</button><button class="btn" style="background:rgba(255,255,255,.22)" onclick="swSave()">Сохранить</button><button class="btn" style="background:rgba(255,255,255,.22)" onclick="swReset()">Сброс</button></div></div>';
+ h+='<div class="stats"><div class="st c2"><div class="big" style="font-size:26px">'+dur(S.study[key(td)]||0)+'</div><div class="mut">сегодня</div></div><div class="st c3"><div class="big" style="font-size:26px">'+dur(wk)+'</div><div class="mut">за неделю</div></div><div class="st"><div class="big" style="font-size:26px">'+dur(mo)+'</div><div class="mut">за месяц</div></div><div class="st"><div class="big" style="font-size:26px">'+streakOf(S.study)+' дн.</div><div class="mut">серия подряд</div></div></div>';
+ var m=new Date(td.getFullYear(),td.getMonth()+sOff,1),y=m.getFullYear(),mm=m.getMonth(),n=new Date(y,mm+1,0).getDate(),off=wd(m);
+ h+='<div class="nav" style="margin:18px 0 10px"><button class="ib" onclick="sOff--;render()">‹</button><b>'+MN[mm]+' '+y+'</b><button class="ib" onclick="sOff++;render()">›</button></div><div class="cal s">';
  DS.forEach(function(x){h+='<div class="h">'+x+'</div>'});
  for(var i=0;i<off;i++)h+='<div class="e"></div>';
- for(var d=1;d<=n;d++){var dt=new Date(y,mo,d),k=key(dt),on=S.sweet[k];if(dt<=td)el++;if(on)c++;
-  h+='<div class="'+(on?'on ':'')+(k===key(td)?'t':'')+'" onclick="sw(\''+k+'\')">'+(on?'✓':d)+'</div>'}
- h+='</div>';
- var cur_=0,x=new Date(td);if(!S.sweet[key(x)])x.setDate(x.getDate()-1);
- while(S.sweet[key(x)]){cur_++;x.setDate(x.getDate()-1)}
- var best=0,run=0,prev=null;Object.keys(S.sweet).filter(function(k){return S.sweet[k]}).sort().forEach(function(k){
-  var dd=parse(k);run=(prev&&Math.round((dd-prev)/864e5)===1)?run+1:1;prev=dd;if(run>best)best=run});
- var pc=el>0?Math.round(c/el*100):0;
- return h+'<h2>Итоги</h2><div class="stats"><div class="st c3"><div class="big">'+cur_+'</div><div class="mut">серия сейчас</div></div><div class="st c2"><div class="big">'+best+'</div><div class="mut">лучшая серия</div></div><div class="st"><div class="big">'+c+'</div><div class="mut">дней в месяце</div></div><div class="st"><div class="big">'+(mOff>0?'—':pc+'%')+'</div><div class="mut">удачных дней</div></div></div>';
+ for(var d=1;d<=n;d++){var k=key(new Date(y,mm,d)),v=S.study[k]||0;h+='<div class="'+(v>0?'on ':'')+(k===sd?'sl ':'')+(k===key(td)?'t':'')+'" onclick="sSel(\''+k+'\')">'+d+(v>0?'<small>'+shortT(v)+'</small>':'')+'</div>'}
+ var sv=S.study[sd]||0,q=parse(sd);
+ h+='</div><div class="card" style="margin-top:14px"><b>'+q.getDate()+' '+MG[q.getMonth()]+'</b> <span class="mut">· всего '+dur(sv)+'</span><div class="row" style="margin-top:10px"><input id="sm" type="number" inputmode="numeric" placeholder="минут за день" value="'+(sv?mins(sv):'')+'"><button class="btn" onclick="sSet()">Сохранить</button></div><div class="chips" style="margin-top:10px"><button class="chip" style="background:var(--sf);box-shadow:none" onclick="sAdd(15)">+15 мин</button><button class="chip" style="background:var(--sf);box-shadow:none" onclick="sAdd(30)">+30 мин</button><button class="chip" style="background:var(--sf);box-shadow:none" onclick="sAdd(60)">+1 час</button></div></div><p class="mut" style="text-align:center">Секундомер продолжает идти, даже если закрыть приложение</p>';
+ return h;
 }
-function sw(k){if(S.sweet[k])delete S.sweet[k];else S.sweet[k]=1;save();render()}
-
+setInterval(function(){var e=document.getElementById('sw');if(e)e.textContent=fmt(swSec())},500);
 function statView(){
  var td=today(),mon=new Date(td);mon.setDate(td.getDate()-wd(td));
  var tot=0,wk=0,mo=0,ex={};
@@ -226,9 +263,9 @@ function statView(){
 function exp(){var t=JSON.stringify(S),b=document.getElementById('bk'),m=document.getElementById('bm');b.value=t;b.select();
  try{navigator.clipboard.writeText(t).then(function(){m.textContent='Скопировано'},function(){m.textContent='Скопируй текст вручную'})}catch(e){m.textContent='Скопируй текст вручную'}}
 function imp(){var b=document.getElementById('bk'),m=document.getElementById('bm');
- try{var o=JSON.parse(b.value);if(!o.days)throw 0;if(!confirm('Заменить текущие данные?'))return;S={days:o.days,sweet:o.sweet||{}};save();render()}catch(e){m.textContent='Не получилось прочитать данные'}}
+ try{var o=JSON.parse(b.value);if(!o.days)throw 0;if(!confirm('Заменить текущие данные?'))return;S=norm({days:o.days,ask:o.ask,sweet:o.sweet,study:o.study});save();render()}catch(e){m.textContent='Не получилось прочитать данные'}}
 function wipe(){if(!confirm('Удалить ВСЕ данные: тренировки, статистику и календарь сладкого?'))return;if(!confirm('Точно удалить? Это нельзя отменить.'))return;
- S={days:{},sweet:{}};try{localStorage.removeItem('trk2');localStorage.removeItem('trk1')}catch(e){}render()}
+ S={days:{},ask:[],study:{},sw:{run:0,start:0,acc:0}};try{localStorage.removeItem('trk2');localStorage.removeItem('trk1')}catch(e){}render()}
 render();
 </script>
 </body>
