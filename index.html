@@ -249,13 +249,14 @@ function studyView(){
 setInterval(function(){var e=document.getElementById('sw');if(e)e.textContent=fmt(swSec())},500);
 function statView(){
  var td=today(),mon=new Date(td);mon.setDate(td.getDate()-wd(td));
- var tot=0,wk=0,mo=0,ex={};
- Object.keys(S.days).sort().forEach(function(k){var dd=S.days[k],d=parse(k);
-  if(dd.done){tot++;if(d>=mon)wk++;if(d.getMonth()===td.getMonth()&&d.getFullYear()===td.getFullYear())mo++}
+ var tot=0,wk=0,mo=0,ex={},walkTime=0,walkDistance=0,walkCount=0;
+ Object.keys(S.days).sort().forEach(function(k){var dd=S.days[k],d=parse(k),thisMonth=d.getMonth()===td.getMonth()&&d.getFullYear()===td.getFullYear();
+  if(dd.done){tot++;if(d>=mon)wk++;if(thisMonth)mo++}
+  if(thisMonth&&dd.walk){var wt=Number(dd.walk.time)||0,wdist=Number(dd.walk.distance)||0;if(wt>0||wdist>0){walkTime+=wt;walkDistance+=wdist;walkCount++}}
   var day_={};dd.ex.forEach(function(e){e.s.forEach(function(s){if(s.d&&+s.r>0){if(!day_[e.n])day_[e.n]=[];day_[e.n].push(+s.r)}})});
   Object.keys(day_).forEach(function(n){var a=day_[n];if(!ex[n])ex[n]={best:0,sum:0,pts:[]};ex[n].best=Math.max(ex[n].best,Math.max.apply(null,a));ex[n].sum+=a.reduce(function(x,y){return x+y},0);ex[n].pts.push(Math.max.apply(null,a))})});
  var names=Object.keys(ex);
- var h='<h1>Статистика</h1><div style="height:12px"></div>'+wave()+'<div class="stats" style="margin-top:12px"><div class="st c1"><div class="big">'+wk+'</div><div class="mut">на этой неделе</div></div><div class="st c2"><div class="big">'+mo+'</div><div class="mut">в этом месяце</div></div><div class="st c3"><div class="big">'+tot+'</div><div class="mut">всего тренировок</div></div><div class="st"><div class="big">'+names.length+'</div><div class="mut">упражнений</div></div></div><h2>Упражнения</h2>';
+ var h='<h1>Статистика</h1><div style="height:12px"></div>'+wave()+'<div class="stats" style="margin-top:12px"><div class="st c1"><div class="big">'+wk+'</div><div class="mut">на этой неделе</div></div><div class="st c2"><div class="big">'+mo+'</div><div class="mut">в этом месяце</div></div><div class="st c3"><div class="big">'+tot+'</div><div class="mut">всего тренировок</div></div><div class="st"><div class="big">'+names.length+'</div><div class="mut">упражнений</div></div></div><h2>Ходьба за месяц</h2><div class="stats"><div class="st c1"><div class="big" style="font-size:26px">'+walkDistance.toFixed(2).replace('.',',')+' <small style="font-size:15px">км</small></div><div class="mut">общая дистанция</div></div><div class="st c3"><div class="big" style="font-size:26px">'+dur(walkTime*60)+'</div><div class="mut">общее время · '+walkCount+' прогулок</div></div></div><h2>Упражнения</h2>';
  if(!names.length)h+='<p class="mut" style="margin:0 4px">Здесь появятся только выполненные подходы.</p>';
  names.forEach(function(n){var e=ex[n],pts=e.pts.slice(-12),mx=Math.max.apply(null,pts),mn=Math.min.apply(null,pts),svg='';
   if(pts.length>1){var pp=pts.map(function(v,i){return(i*(100/(pts.length-1))).toFixed(1)+','+(mx===mn?15:(28-(v-mn)/(mx-mn)*26)).toFixed(1)}).join(' ');
