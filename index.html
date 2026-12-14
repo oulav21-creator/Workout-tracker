@@ -159,6 +159,8 @@ function dayView(){
  h+='<div style="margin-top:14px"><input placeholder="Название (например, Спина и турник)" value="'+esc(dy.t||'')+'" onchange="st(this.value)"></div>';
  if(pr[1])h+='<div class="bar"><i style="width:'+Math.round(pr[0]/pr[1]*100)+'%"></i></div><div class="mut">выполнено '+pr[0]+' из '+pr[1]+' подходов</div>';
  h+='<h2>План на день</h2>';
+ if(dy.walk){var ww=dy.walk;h+='<div class="card"><div class="row"><b class="sp">Ходьба</b><button class="ib" onclick="rmwalk()">✕</button></div><div class="row" style="margin-top:10px"><div class="sp"><div class="mut" style="margin:0 4px 5px">Время, минут</div><input type="number" inputmode="numeric" min="0" step="1" placeholder="Например, 45" value="'+(ww.time||'')+'" onchange="setwalk(\'time\',this.value)"></div><div class="sp"><div class="mut" style="margin:0 4px 5px">Дистанция, км</div><input type="text" inputmode="decimal" placeholder="Например, 2,66" value="'+(ww.distance!==''&&ww.distance!==undefined?Number(ww.distance).toFixed(2).replace('.',','):'')+'" onchange="setwalk(\'distance\',this.value)"></div></div></div>'}
+ else h+='<button class="btn g" style="margin-bottom:12px" onclick="addwalk()">+ Добавить ходьбу</button>';
  if(!dy.ex.length){h+='<p class="mut" style="margin:0 4px 10px">Добавь упражнения, а потом отмечай подходы по мере выполнения.</p>';
   var pk=new Date(d);pk.setDate(d.getDate()-7);if(S.days[key(pk)]&&S.days[key(pk)].ex.length)h+='<button class="btn g" style="margin-bottom:12px" onclick="copyPrev()">Скопировать с прошлой недели</button>'}
  dy.ex.forEach(function(e,i){
@@ -172,6 +174,9 @@ function dayView(){
  return h;
 }
 function st(v){day(cur).t=v;save()}
+function addwalk(){day(cur).walk={time:'',distance:''};save();render()}
+function setwalk(field,value){var w=day(cur).walk;if(!w)return;if(field==='time')w.time=value===''?'':Math.max(0,Math.floor(+value));else{var n=value.trim()===''?'':parseFloat(value.replace(',','.'));w.distance=n===''||!isFinite(n)?'':Math.max(0,Math.round(n*100)/100)}save()}
+function rmwalk(){if(!confirm('Убрать ходьбу из этого дня?'))return;delete day(cur).walk;save();render()}
 function mk(n,r,c){var s=[];for(var i=0;i<c;i++)s.push({r:r&&r[i]!==undefined?r[i]:'',d:0});return{n:n,s:s}}
 function addex(){var v=document.getElementById('nx').value.trim();if(!v)return;day(cur).ex.push(mk(v,null,3));save();render()}
 function addlib(i){var n=LIB[i],li=lastInfo(n,cur);day(cur).ex.push(li?mk(n,li.r,li.r.length):mk(n,null,3));save();render()}
